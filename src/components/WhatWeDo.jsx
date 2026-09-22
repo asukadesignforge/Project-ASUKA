@@ -54,11 +54,32 @@ export default function WhatWeDo() {
           }
         }
 
-        @media (max-width: 560px) {
-          .www-grid {
-            grid-template-columns: 1fr;
-          }
-        }
+       @media (max-width: 560px) {
+  .www-top {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  .www-top h2 {
+    width: 100%;
+    max-width: 100%;
+    font-size: clamp(30px, 8.5vw, 42px);
+    line-height: 0.98;
+    margin: 0;
+  }
+
+  .www-top h2 .hi {
+    display: inline-block;
+    padding: 0 5px;
+  }
+
+  .www-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
         .www-card {
           background: var(--bg-alt);
