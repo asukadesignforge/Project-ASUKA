@@ -55,14 +55,56 @@ export default function Header({ theme, onToggleTheme, scrolled }) {
           .burger{display:flex;}
         }
         .mobile-menu{
-          position:fixed;inset:0;z-index:140;background:var(--bg);
-          display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:26px;
-          padding:8vh 8vw; transform:translateY(-100%); transition: transform .5s cubic-bezier(.16,.8,.3,1);
-        }
-        .mobile-menu.open{transform:translateY(0);}
-        .mobile-menu a{font-family:var(--display);font-weight:400;font-size:36px;text-transform:uppercase;}
-        .mobile-menu .btn{margin-top:8px;}
-        .mobile-close{position:absolute;top:24px;right:7vw;}
+  position:fixed;
+  inset:0;
+  z-index:300;
+  width:100%;
+  height:100%;
+  background:var(--bg);
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:26px;
+  padding:90px 8vw 40px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  transform:translateY(-100%);
+  transition:transform .5s cubic-bezier(.16,.8,.3,1);
+}
+
+.mobile-menu.open{
+  transform:translateY(0);
+}
+
+.mobile-menu a{
+  font-family:var(--display);
+  font-weight:400;
+  font-size:36px;
+  text-transform:uppercase;
+}
+
+.mobile-menu .btn{
+  margin-top:8px;
+}
+
+.mobile-close{
+  position:absolute;
+  top:18px;
+  right:5vw;
+  z-index:301;
+  width:44px;
+  height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--border);
+  border-radius:50%;
+  color:var(--text);
+  background:var(--bg);
+  cursor:pointer;
+}
+       
       `}</style>
 
       <header className={scrolled ? "scrolled" : ""}>
