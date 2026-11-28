@@ -2,10 +2,10 @@ import { Rocket, Smile, Trophy, Users } from "lucide-react";
 import Reveal from "./Reveal.jsx";
 
 const STATS = [
-  { icon: Rocket, value: "10+", label: "Projects shipped" },
-  { icon: Puzzle, value: "15+", label: "Design problems explored" },
-  { icon: CheckCircle, value: "10+", label: "Problems solved" },
-  { icon: Layout, value: "80+", label: "Screens designed" },
+  { icon: Rocket, value: "35+", label: "Projects delivered" },
+  { icon: Smile, value: "98%", label: "Client satisfaction" },
+  { icon: Trophy, value: "40+", label: "Problems solved" },
+  { icon: Users, value: "35+", label: "Users impacted" },
 ];
 
 export default function StatsBar() {
