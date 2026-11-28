@@ -303,6 +303,12 @@ const CASE_STUDIES = {
   },
 };
 
+// Image links can be full URLs (Cloudinary etc.) or legacy relative API paths
+const resolveImage = (url) => {
+  if (!url) return null;
+  return /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+};
+
 const formatTitle = (title) => {
   if (!title) return null;
 
@@ -572,7 +578,12 @@ function PosterLightbox({ posters, activeIndex, onClose, onNavigate }) {
         </div>
       </div>
 
-      <div className="poster-stage">
+      <div
+        className="poster-stage"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
         <button
           className="poster-nav prev"
           onClick={() => onNavigate(-1)}
@@ -582,7 +593,7 @@ function PosterLightbox({ posters, activeIndex, onClose, onNavigate }) {
         </button>
 
         <img
-          src={poster.image}
+          src={poster.posterImage || poster.image}
           alt={poster.title}
           className="poster-image"
         />
@@ -2004,10 +2015,9 @@ export default function Portfolio() {
     meta:
         `${design.source === "figma" ? "Figma" : "Local"} design`,
 
-    image:
-        design.imageUrl
-            ? `${API_BASE_URL}${design.imageUrl}`
-            : null,
+    image: resolveImage(design.imageUrl),
+
+    posterImage: resolveImage(design.posterUrl),
 
     figmaUrl:
         design.figmaUrl || "",
