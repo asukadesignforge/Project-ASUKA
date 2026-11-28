@@ -15,7 +15,8 @@ const [loadingDesigns, setLoadingDesigns] = useState(false);
 const [title, setTitle] = useState("");
 const [category, setCategory] = useState("uiux");
 const [figmaUrl, setFigmaUrl] = useState("");
-const [image, setImage] = useState(null);
+const [imageUrl, setImageUrl] = useState("");
+const [posterUrl, setPosterUrl] = useState("");
 
 const [uploading, setUploading] = useState(false);
 const [portfolioError, setPortfolioError] = useState("");
@@ -155,8 +156,8 @@ const handleUploadDesign = async (e) => {
     return;
   }
 
-  if (!image) {
-    setPortfolioError("Please select a banner image.");
+  if (!/^https?:\/\//i.test(imageUrl.trim())) {
+    setPortfolioError("Please paste a valid image link (https://...).");
     return;
   }
 
@@ -167,27 +168,36 @@ const handleUploadDesign = async (e) => {
     return;
   }
 
+  if (
+    category !== "uiux" &&
+    posterUrl.trim() &&
+    !/^https?:\/\//i.test(posterUrl.trim())
+  ) {
+    setPortfolioError("Poster image link must be a valid link (https://...).");
+    return;
+  }
+
   try {
     setUploading(true);
 
     const token = localStorage.getItem("adminToken");
 
-    const formData = new FormData();
-
-    formData.append("title", title.trim());
-    formData.append("source", "local");
-    formData.append("category", category);
-    formData.append("figmaUrl", figmaUrl.trim());
-    formData.append("image", image);
 
     const response = await fetch(
       `${API_BASE_URL}/api/designs`,
       {
         method: "POST",
         headers: {
+          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: formData,
+        body: JSON.stringify({
+          title: title.trim(),
+          category,
+          imageUrl: imageUrl.trim(),
+          posterUrl: category === "uiux" ? "" : posterUrl.trim(),
+          figmaUrl: figmaUrl.trim(),
+        }),
       }
     );
 
@@ -211,15 +221,8 @@ const handleUploadDesign = async (e) => {
     setTitle("");
     setCategory("uiux");
     setFigmaUrl("");
-    setImage(null);
-
-    // Reset file input
-    const fileInput =
-      document.getElementById("admin-design-image");
-
-    if (fileInput) {
-      fileInput.value = "";
-    }
+    setImageUrl("");
+    setPosterUrl("");
 
     // Reload portfolio
     await fetchDesigns();
@@ -754,6 +757,8 @@ const deleteDesign = async (id) => {
 
           if (e.target.value !== "uiux") {
             setFigmaUrl("");
+          } else {
+            setPosterUrl("");
           }
 
           setPortfolioError("");
@@ -785,24 +790,54 @@ const deleteDesign = async (id) => {
     <div className="admin-form-field">
 
       <label htmlFor="admin-design-image">
-        Banner Image
+        Banner Image Link
       </label>
 
       <input
         id="admin-design-image"
-        type="file"
-        accept="image/*"
+        type="url"
+        value={imageUrl}
         onChange={(e) => {
-          setImage(e.target.files[0] || null);
+          setImageUrl(e.target.value);
           setPortfolioError("");
         }}
+        placeholder="https://res.cloudinary.com/.../poster.jpg"
       />
 
       <small>
-        Select the banner / thumbnail image from your device.
+        Direct link to the image (host it on Cloudinary, ImgBB, etc.).
+        Only this link is stored in the database.
       </small>
 
     </div>
+
+    {/* POSTER IMAGE LINK (all types except UI/UX) */}
+
+    {category !== "uiux" && (
+      <div className="admin-form-field">
+
+        <label htmlFor="admin-design-poster">
+          Poster Image Link
+        </label>
+
+        <input
+          id="admin-design-poster"
+          type="url"
+          value={posterUrl}
+          onChange={(e) => {
+            setPosterUrl(e.target.value);
+            setPortfolioError("");
+          }}
+          placeholder="https://res.cloudinary.com/.../poster-full.png"
+        />
+
+        <small>
+          Full-size image shown in the pop-up when a visitor clicks
+          the card. Leave empty to reuse the banner image.
+        </small>
+
+      </div>
+    )}
 
     {/* FIGMA URL */}
 
@@ -887,7 +922,11 @@ const deleteDesign = async (id) => {
         >
 
           <img
-            src={`${API_BASE_URL}${design.imageUrl}`}
+            src={
+              /^https?:\/\//i.test(design.imageUrl)
+                ? design.imageUrl
+                : `${API_BASE_URL}${design.imageUrl}`
+            }
             alt={design.title}
             className="admin-design-image"
           />
