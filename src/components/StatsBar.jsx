@@ -1,10 +1,10 @@
-import { Rocket, Smile, Trophy, Users } from "lucide-react";
+import { Rocket, Smile, Puzzle, Users } from "lucide-react";
 import Reveal from "./Reveal.jsx";
 
 const STATS = [
   { icon: Rocket, value: "35+", label: "Projects delivered" },
   { icon: Smile, value: "98%", label: "Client satisfaction" },
-  { icon: Trophy, value: "40+", label: "Problems solved" },
+  { icon: Puzzle, value: "40+", label: "Problems solved" },
   { icon: Users, value: "35+", label: "Users impacted" },
 ];
 
