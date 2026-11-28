@@ -4,7 +4,7 @@ const STEPS = [
   { n: "01", name: "Discover", desc: "Talk to real users, map the current flow, find where it breaks." },
   { n: "02", name: "Define", desc: "Turn research into a clear brief: what \u201cgood\u201d looks like here." },
   { n: "03", name: "Design", desc: "Wireframes, then high-fidelity UI, explored and refined." },
-  { n: "04", name: "Test", desc: "Put it in front of real users before calling it finished." },
+  { n: "04", name: "Demonstrate", desc: "Put it in front of real users before calling it finished." },
   { n: "05", name: "Deliver", desc: "Clean handoff files, specs, and a system engineering can build from." },
 ];
 
