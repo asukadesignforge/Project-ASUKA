@@ -1,8 +1,6 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const dotenv = require("dotenv");
-const multer = require("multer");
-const { GridFsStorage } = require("multer-gridfs-storage");
 const cors = require("cors");
 const { GridFSBucket } = require("mongodb");
 const jwt = require("jsonwebtoken");
@@ -123,42 +121,6 @@ mongoose
 
 
 // ============================================
-// GRIDFS STORAGE
-// ============================================
-
-const storage = new GridFsStorage({
-
-    url: process.env.MONGODB_URI,
-
-    file: (req, file) => {
-
-        return {
-
-            bucketName: "designs",
-
-            filename: `${Date.now()}-${file.originalname}`,
-
-            metadata: {
-                contentType: file.mimetype
-            }
-
-        };
-
-    }
-
-});
-
-
-// ============================================
-// MULTER
-// ============================================
-
-const upload = multer({
-    storage: storage
-});
-
-
-// ============================================
 // TEST ROUTE
 // ============================================
 
@@ -212,299 +174,106 @@ async function deleteDesign(design) {
 
 // ============================================
 // POST /api/designs
-// UPLOAD DESIGN
+// ADD DESIGN (stores only a LINK, not the image)
 // ============================================
+
+const MAX_DESIGNS = 100;
+
+function isHttpUrl(value) {
+    try {
+        const u = new URL(value);
+        return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+        return false;
+    }
+}
 
 app.post(
     "/api/designs",
     verifyAdminToken,
-    upload.single("image"),
     async (req, res) => {
 
         try {
 
-            const {
-                title,
-                source,
-                category,
-                figmaUrl
-            } = req.body;
-
-
-            // --------------------------------
-            // 1. Check image
-            // --------------------------------
-
-            if (!req.file) {
-
-                return res.status(400).json({
-                    message:
-                        "Banner image is required"
-                });
-
-            }
-
-
-            // --------------------------------
-            // 2. Check title
-            // --------------------------------
+            const { title, category, imageUrl, posterUrl, figmaUrl } = req.body;
 
             if (!title || !title.trim()) {
-
-                const bucket =
-                    new GridFSBucket(
-                        mongoose.connection.db,
-                        {
-                            bucketName: "designs"
-                        }
-                    );
-
-                await bucket.delete(
-                    req.file.id
-                );
-
-                return res.status(400).json({
-                    message:
-                        "Title is required"
-                });
-
+                return res.status(400).json({ message: "Title is required" });
             }
 
+            if (!["uiux", "posters", "product", "system"].includes(category)) {
+                return res.status(400).json({ message: "Invalid category" });
+            }
 
-            // --------------------------------
-            // 3. Check category
-            // --------------------------------
+            if (!imageUrl || !isHttpUrl(imageUrl.trim())) {
+                return res.status(400).json({
+                    message: "A valid image link (https://...) is required"
+                });
+            }
+
+            const needsPoster = category !== "uiux";
 
             if (
-                ![
-                    "uiux",
-                    "posters",
-                    "product",
-                    "system"
-                ].includes(category)
+                needsPoster &&
+                posterUrl &&
+                posterUrl.trim() &&
+                !isHttpUrl(posterUrl.trim())
             ) {
-
-                const bucket =
-                    new GridFSBucket(
-                        mongoose.connection.db,
-                        {
-                            bucketName: "designs"
-                        }
-                    );
-
-                await bucket.delete(
-                    req.file.id
-                );
-
                 return res.status(400).json({
-                    message:
-                        "Invalid category"
+                    message: "Poster image link must be a valid https:// URL"
                 });
-
             }
 
-
-            // --------------------------------
-            // 4. Check source
-            // --------------------------------
-
-            if (
-                ![
-                    "local",
-                    "figma"
-                ].includes(source)
-            ) {
-
-                const bucket =
-                    new GridFSBucket(
-                        mongoose.connection.db,
-                        {
-                            bucketName: "designs"
-                        }
-                    );
-
-                await bucket.delete(
-                    req.file.id
-                );
-
-                return res.status(400).json({
-                    message:
-                        "Source must be local or figma"
-                });
-
-            }
-
-
-            // --------------------------------
-            // 5. UI/UX needs Figma URL
-            // --------------------------------
-
-            if (
-                category === "uiux" &&
-                (!figmaUrl || !figmaUrl.trim())
-            ) {
-
-                const bucket =
-                    new GridFSBucket(
-                        mongoose.connection.db,
-                        {
-                            bucketName: "designs"
-                        }
-                    );
-
-                await bucket.delete(
-                    req.file.id
-                );
-
-                return res.status(400).json({
-                    message:
-                        "Figma URL is required for UI/UX designs"
-                });
-
-            }
-
-
-            // --------------------------------
-            // 6. Create design
-            // --------------------------------
-
-            const design =
-                await Design.create({
-
-                    title:
-                        title.trim(),
-
-                    source:
-                        source,
-
-                    category:
-                        category,
-
-                    figmaUrl:
-                        category === "uiux"
-                            ? figmaUrl.trim()
-                            : "",
-
-                    fileId:
-                        req.file.id,
-
-                    uploadDate:
-                        new Date()
-
-                });
-
-
-            console.log(
-                "Design metadata saved:",
-                design
-            );
-
-
-            // --------------------------------
-            // 7. Keep maximum 20 designs
-            // --------------------------------
-
-            let designCount =
-                await Design.countDocuments();
-
-
-            console.log(
-                "Current design count:",
-                designCount
-            );
-
-
-            while (designCount > 20) {
-
-                const oldestDesign =
-                    await Design.findOne()
-                        .sort({
-                            uploadDate: 1
-                        });
-
-
-                if (!oldestDesign) {
-
-                    break;
-
+            if (category === "uiux") {
+                if (!figmaUrl || !isHttpUrl(figmaUrl.trim())) {
+                    return res.status(400).json({
+                        message: "A valid Figma URL is required for UI/UX designs"
+                    });
                 }
-
-
-                console.log(
-                    "Deleting oldest design:",
-                    oldestDesign.title
-                );
-
-
-                await deleteDesign(
-                    oldestDesign
-                );
-
-
-                designCount--;
-
             }
 
+            const count = await Design.countDocuments();
 
-            // --------------------------------
-            // 8. Send response
-            // --------------------------------
+            if (count >= MAX_DESIGNS) {
+                return res.status(400).json({
+                    message: `Limit of ${MAX_DESIGNS} designs reached. Delete one first.`
+                });
+            }
+
+            const design = await Design.create({
+                title: title.trim(),
+                source: category === "uiux" ? "figma" : "local",
+                category,
+                imageUrl: imageUrl.trim(),
+                posterUrl: needsPoster && posterUrl ? posterUrl.trim() : "",
+                figmaUrl: category === "uiux" ? figmaUrl.trim() : "",
+                uploadDate: new Date()
+            });
 
             res.status(201).json({
-
-                message:
-                    "Design uploaded successfully",
-
+                message: "Design added successfully",
                 design: {
-
-                    id:
-                        design._id,
-
-                    title:
-                        design.title,
-
-                    source:
-                        design.source,
-
-                    category:
-                        design.category,
-
-                    figmaUrl:
-                        design.figmaUrl,
-
-                    uploadDate:
-                        design.uploadDate,
-
-                    imageUrl:
-                        `/api/designs/${design._id}/image`
-
+                    id: design._id,
+                    title: design.title,
+                    source: design.source,
+                    category: design.category,
+                    figmaUrl: design.figmaUrl,
+                    uploadDate: design.uploadDate,
+                    imageUrl: design.imageUrl,
+                    posterUrl: design.posterUrl
                 }
-
             });
 
-        }
+        } catch (error) {
 
-
-        catch (error) {
-
-            console.error(
-                "Upload error:",
-                error
-            );
-
+            console.error("Add design error:", error);
 
             res.status(500).json({
-
-                message:
-                    "Upload failed",
-
-                error:
-                    error.message
-
+                message: "Failed to add design",
+                error: error.message
             });
 
         }
-
     }
 );
 
@@ -539,13 +308,17 @@ app.get(
                         source: design.source,
                         category: design.category,
                         figmaUrl: design.figmaUrl,
+                        posterUrl: design.posterUrl || "",
 
 
                         uploadDate:
                             design.uploadDate,
 
                         imageUrl:
-                            `/api/designs/${design._id}/image`
+                            design.imageUrl ||
+                            (design.fileId
+                                ? `/api/designs/${design._id}/image`
+                                : ""),
 
                     };
 
